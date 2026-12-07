@@ -94,7 +94,7 @@ export function renderWorkItemModal(state, workItemId = null) {
       </div>
 
       <form id="work-item-form">
-        <input type="hidden" name="id" value="${escapeHtml(item?.id || '')}" />
+        <input type="hidden" name="recordId" value="${escapeHtml(item?.id || '')}" />
 
         <div class="field">
           <label for="wi-name">Work Item Name *</label>
@@ -182,7 +182,7 @@ export function renderClientModal(state, clientId = null) {
       </div>
 
       <form id="client-form">
-        <input type="hidden" name="id" value="${escapeHtml(client?.id || '')}" />
+        <input type="hidden" name="recordId" value="${escapeHtml(client?.id || '')}" />
         <input type="hidden" name="color" id="client-color-input" value="${escapeHtml(chosenColor)}" />
 
         <div class="field">
@@ -254,7 +254,7 @@ export function renderSliceModal(state, { sliceId = null, defaultWorkItemId = nu
       </div>
 
       <form id="slice-form">
-        <input type="hidden" name="id" value="${escapeHtml(slice?.id || '')}" />
+        <input type="hidden" name="recordId" value="${escapeHtml(slice?.id || '')}" />
 
         <div class="field">
           <label for="sl-item">Work Item *</label>

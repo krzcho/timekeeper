@@ -623,12 +623,13 @@ document.addEventListener('click', async (event) => {
 // Form submissions
 document.addEventListener('submit', async (event) => {
   const form = event.target;
-  if (!form || !form.id) return;
+  const formId = form?.getAttribute?.('id');
+  if (!form || !formId) return;
   event.preventDefault();
   const fd = new FormData(form);
 
   try {
-    if (form.id === 'quick-create-form') {
+    if (formId === 'quick-create-form') {
       const name = String(fd.get('name') || '').trim();
       if (!name) return;
       await store.saveWorkItem(
@@ -636,10 +637,10 @@ document.addEventListener('submit', async (event) => {
         { startImmediately: true }
       );
       form.reset();
-    } else if (form.id === 'work-item-form') {
+    } else if (formId === 'work-item-form') {
       await store.saveWorkItem(
         {
-          id: fd.get('id') || null,
+          id: fd.get('recordId') || null,
           name: fd.get('name'),
           clientId: fd.get('clientId') || null,
           project: fd.get('project'),
@@ -652,9 +653,9 @@ document.addEventListener('submit', async (event) => {
         { startImmediately: fd.get('startImmediately') === 'on' }
       );
       closeModal();
-    } else if (form.id === 'client-form') {
+    } else if (formId === 'client-form') {
       await store.saveClient({
-        id: fd.get('id') || null,
+        id: fd.get('recordId') || null,
         name: fd.get('name'),
         defaultRate: fd.get('defaultRate'),
         color: fd.get('color'),
@@ -662,26 +663,26 @@ document.addEventListener('submit', async (event) => {
         archived: fd.get('archived') === 'on',
       });
       closeModal();
-    } else if (form.id === 'slice-form') {
+    } else if (formId === 'slice-form') {
       const startMs = fromLocalDateTimeInput(fd.get('startTime'));
       const endRaw = fd.get('endTime');
       const endMs = endRaw ? fromLocalDateTimeInput(endRaw) : null;
       await store.saveTimeSlice({
-        id: fd.get('id') || null,
+        id: fd.get('recordId') || null,
         workItemId: fd.get('workItemId'),
         startTime: startMs,
         endTime: endMs,
         notes: fd.get('notes'),
       });
       closeModal();
-    } else if (form.id === 'split-slice-form') {
+    } else if (formId === 'split-slice-form') {
       const splitAt = fromLocalDateTimeInput(fd.get('splitAt'));
       await store.splitSlice(fd.get('sliceId'), splitAt, {
         secondWorkItemId: fd.get('secondWorkItemId') || null,
         secondNotes: fd.get('secondNotes'),
       });
       closeModal();
-    } else if (form.id === 'sync-config-form') {
+    } else if (formId === 'sync-config-form') {
       await store.saveSyncConfig({
         token: fd.get('token'),
         gistId: fd.get('gistId'),
@@ -689,7 +690,7 @@ document.addEventListener('submit', async (event) => {
         autoSync: fd.get('autoSync') === 'on',
       });
       await store.syncNow({ silent: false });
-    } else if (form.id === 'preferences-form') {
+    } else if (formId === 'preferences-form') {
       await store.updateSettings({
         currency: fd.get('currency'),
         roundingMinutes: Number(fd.get('roundingMinutes')),

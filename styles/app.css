@@ -136,6 +136,7 @@ button {
   display: inline-block;
   vertical-align: middle;
   flex-shrink: 0;
+  pointer-events: none;
 }
 
 /* ==================== APP SHELL ==================== */

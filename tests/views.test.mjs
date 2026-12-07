@@ -76,5 +76,6 @@ test('all views and modals render cleanly without runtime errors', () => {
 
   for (const [name, html, expected] of outputs) {
     assert.ok(typeof html === 'string' && html.includes(expected), `${name} did not render expected text "${expected}"`);
+    assert.ok(!/name="id"/.test(html), `${name} must not contain name="id" (shadows HTMLFormElement.id)`);
   }
 });
