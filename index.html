@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TimeKeeper — Offline Timesheets</title>
+  <meta name="description" content="Offline-first client timesheet & work-item tracker inspired by Epiforge Grindstone." />
+  <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+
+  <!-- iOS Safari PWA tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TimeKeeper" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- Standard icons & Web App Manifest -->
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <img src="./icons/icon.svg" alt="" class="brand-icon" width="32" height="32" />
+        <div>
+          <div class="brand-name">TimeKeeper</div>
+          <div class="brand-sub">Offline Timesheets</div>
+        </div>
+      </div>
+
+      <button type="button" class="quick-switch-btn" data-action="open-quick-switch" title="Quick Switch Work Item (Ctrl+K)">
+        <span class="qs-left">
+          <span class="qs-icon" data-icon="search"></span>
+          <span>Quick Switch…</span>
+        </span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+
+      <nav class="nav-list" id="desktop-nav"></nav>
+
+      <div class="sidebar-footer">
+        <div id="connection-pill" class="status-pill"></div>
+        <button type="button" id="sidebar-sync-btn" class="sidebar-sync-btn" data-action="sync-now" hidden>
+          <span data-icon="sync"></span>
+          <span class="sync-label">Sync Gist</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="mobile-header">
+        <div class="mobile-brand">
+          <img src="./icons/icon.svg" alt="" class="brand-icon" width="26" height="26" />
+          <span class="brand-name">TimeKeeper</span>
+          <span id="mobile-offline-dot" class="offline-dot" title="Online"></span>
+        </div>
+        <div class="mobile-header-actions">
+          <button type="button" class="icon-btn" id="mobile-sync-btn" data-action="sync-now" title="Sync with GitHub Gist" hidden>
+            <span data-icon="sync"></span>
+          </button>
+          <button type="button" class="icon-btn" data-action="open-quick-switch" title="Quick Switch (Ctrl+K)">
+            <span data-icon="bolt"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Live Active Timer Sticky Strip -->
+      <div id="active-timer-bar" class="active-timer-bar" hidden></div>
+
+      <!-- Main Route Container -->
+      <main id="view-root" class="view-root" tabindex="-1"></main>
+
+      <!-- Print-only Timesheet Container -->
+      <section id="print-root" class="print-root" aria-hidden="true"></section>
+    </div>
+
+    <!-- iPhone / Mobile Bottom Navigation -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile Navigation"></nav>
+  </div>
+
+  <!-- Modal Portal & Toast Stack -->
+  <div id="modal-root" class="modal-root" hidden></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

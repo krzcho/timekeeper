@@ -1,0 +1,46 @@
+{
+  "name": "TimeKeeper — Offline Timesheets",
+  "short_name": "TimeKeeper",
+  "description": "Offline-first client timesheet & work-item tracker inspired by Epiforge Grindstone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "categories": ["productivity", "business", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quick Switch Timer",
+      "short_name": "Quick Switch",
+      "url": "./#quick-switch",
+      "description": "Jump to or create a work item and start timing"
+    },
+    {
+      "name": "Timesheet Reports",
+      "short_name": "Reports",
+      "url": "./#reports",
+      "description": "View billable hours and export client timesheets"
+    }
+  ]
+}
