@@ -619,6 +619,25 @@ document.addEventListener('click', async (event) => {
         );
         break;
       }
+      case 'check-for-updates': {
+        if (!('serviceWorker' in navigator)) {
+          window.location.reload();
+          break;
+        }
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update();
+          if (reg.waiting || reg.installing) {
+            store.toast('New version found — reloading…', 'success');
+            setTimeout(() => window.location.reload(), 600);
+          } else {
+            store.toast('You are running the latest cached version.');
+          }
+        } else {
+          window.location.reload();
+        }
+        break;
+      }
     }
   } catch (err) {
     store.toast(err.message || 'Operation failed.', 'error');

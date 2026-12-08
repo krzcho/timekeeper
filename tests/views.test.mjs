@@ -9,6 +9,7 @@ globalThis.localStorage = {
 };
 
 const { DEFAULT_SETTINGS } = await import('../src/domain.js');
+const { APP_VERSION } = await import('../src/version.js');
 const { renderTimerView } = await import('../src/views/timerView.js');
 const { renderSlicesView } = await import('../src/views/slicesView.js');
 const { renderClientsView } = await import('../src/views/clientsView.js');
@@ -65,7 +66,7 @@ test('all views and modals render cleanly without runtime errors', () => {
     ['slicesView', renderSlicesView(state), 'Working on layout'],
     ['clientsView', renderClientsView(state), 'Acme Corp'],
     ['reportsView', renderReportsView(state), 'Timesheet Reports'],
-    ['settingsView', renderSettingsView(state), 'Private GitHub Gist'],
+    ['settingsView', renderSettingsView(state), `v${APP_VERSION}`],
     ['quickSwitch', renderQuickSwitchModal(state, 'por'), 'Client Portal'],
     ['workItemModal', renderWorkItemModal(state, 'w1'), 'Edit Work Item'],
     ['clientModal', renderClientModal(state, 'c1'), 'Edit Client'],

@@ -4,6 +4,7 @@
 import { getGitHubToken } from '../db.js';
 import { icon } from '../icons.js';
 import { escapeHtml } from '../utils.js';
+import { APP_VERSION } from '../version.js';
 
 export function renderSettingsView(state) {
   const s = state.settings;
@@ -19,6 +20,9 @@ export function renderSettingsView(state) {
       <div>
         <h1 class="page-title">Settings &amp; Sync</h1>
         <p class="page-sub">Zero-fee GitHub Gist multi-device sync, billing preferences, and Grindstone migration.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge mono" title="Installed TimeKeeper app version">v${escapeHtml(APP_VERSION)}</span>
       </div>
     </div>
 
@@ -219,6 +223,15 @@ export function renderSettingsView(state) {
             <li>Launch TimeKeeper from your Home Screen. All assets and data live locally in IndexedDB &amp; Service Worker cache, so timers keep ticking accurately even in Airplane Mode or when the screen locks.</li>
           </ol>
         </div>
+      </section>
+
+      <!-- About & Version -->
+      <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:650;">TimeKeeper <span class="badge mono" style="margin-left:6px;">v${escapeHtml(APP_VERSION)}</span></div>
+          <div class="field-hint">Offline-first PWA · Local IndexedDB storage</div>
+        </div>
+        <button type="button" class="btn btn-sm" data-action="check-for-updates">${icon('sync', 14)} Check for Updates</button>
       </section>
     </div>
   `;

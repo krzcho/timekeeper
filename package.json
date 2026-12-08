@@ -1,6 +1,6 @@
 {
   "name": "timekeeper-pwa",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "Offline-first timesheet tracker PWA inspired by Epiforge Grindstone with zero-fee GitHub Pages hosting and GitHub Gist sync",
   "private": true,
   "type": "module",

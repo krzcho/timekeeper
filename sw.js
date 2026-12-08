@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timekeeper-v1.0.2';
+const CACHE_NAME = 'timekeeper-v1.0.3';
 
 const PRECACHE_ASSETS = [
   './',
@@ -10,6 +10,7 @@ const PRECACHE_ASSETS = [
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
   './src/app.js',
+  './src/version.js',
   './src/icons.js',
   './src/utils.js',
   './src/domain.js',
