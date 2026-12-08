@@ -9,6 +9,17 @@ import {
   splitTimeSlice,
 } from '../src/domain.js';
 import { formatDuration, parseDurationInput } from '../src/utils.js';
+import { normalizeGistId } from '../src/sync.js';
+
+test('normalizeGistId extracts clean Gist ID from raw IDs and full URLs', () => {
+  assert.equal(normalizeGistId('a1b2c3d4e5f60718293a4b5c6d7e8f90'), 'a1b2c3d4e5f60718293a4b5c6d7e8f90');
+  assert.equal(
+    normalizeGistId('https://gist.github.com/krzcho/a1b2c3d4e5f60718293a4b5c6d7e8f90#file-timekeeper-data-json'),
+    'a1b2c3d4e5f60718293a4b5c6d7e8f90'
+  );
+  assert.equal(normalizeGistId('  a1b2c3d4e5f60718293a4b5c6d7e8f90/  '), 'a1b2c3d4e5f60718293a4b5c6d7e8f90');
+  assert.equal(normalizeGistId(''), '');
+});
 
 test('parseDurationInput parses flexible Grindstone-style duration formats', () => {
   assert.equal(parseDurationInput('1h 30m'), 5_400_000);

@@ -11,7 +11,7 @@ import {
   splitTimeSlice,
 } from './domain.js';
 import { getGitHubToken, loadAllData, saveAllData, setGitHubToken } from './db.js';
-import { syncWithGitHubGist } from './sync.js';
+import { normalizeGistId, syncWithGitHubGist } from './sync.js';
 import { CLIENT_COLORS, debounce, generateId } from './utils.js';
 
 function createInitialSampleData() {
@@ -683,7 +683,7 @@ class TimeKeeperStore {
   async saveSyncConfig({ token, gistId, gistFilename, autoSync }) {
     setGitHubToken(token);
     await this.updateSettings({
-      gistId: (gistId || '').trim(),
+      gistId: normalizeGistId(gistId),
       gistFilename: (gistFilename || 'timekeeper-data.json').trim() || 'timekeeper-data.json',
       autoSync: Boolean(autoSync),
     });

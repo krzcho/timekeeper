@@ -48,14 +48,14 @@ export function renderSettingsView(state) {
             </div>
 
             <div class="field">
-              <label for="sync-gist-id">Private Gist ID (leave blank to auto-create)</label>
+              <label for="sync-gist-id">Private Gist ID (leave blank to auto-detect or create)</label>
               <div style="display:flex;gap:6px;">
                 <input
                   id="sync-gist-id"
                   name="gistId"
                   type="text"
                   class="input mono"
-                  placeholder="Auto-generated on first sync"
+                  placeholder="Leave blank to auto-detect existing Gist"
                   value="${escapeHtml(s.gistId || '')}"
                 />
                 ${
@@ -64,7 +64,7 @@ export function renderSettingsView(state) {
                     : ''
                 }
               </div>
-              <span class="field-hint">Paste this same Gist ID + token on your iPhone to pair devices.</span>
+              <span class="field-hint">Leave blank on iPhone to auto-find your existing TimeKeeper Gist, or paste either the ID or full Gist URL.</span>
             </div>
           </div>
 

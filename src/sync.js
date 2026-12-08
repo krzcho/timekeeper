@@ -6,6 +6,19 @@ import { mergeDatasets } from './domain.js';
 
 const GITHUB_API = 'https://api.github.com';
 
+/**
+ * Extracts a clean Gist ID even if the user pasted a full GitHub Gist URL or whitespace.
+ */
+export function normalizeGistId(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  // Match full URL like https://gist.github.com/user/<id> or https://api.github.com/gists/<id>
+  const urlMatch = raw.match(/gist\.github\.com\/(?:[^/\s#?]+\/)?([a-f0-9]{16,64})/i)
+    || raw.match(/api\.github\.com\/gists\/([a-f0-9]{16,64})/i);
+  if (urlMatch) return urlMatch[1];
+  return raw.replace(/^\/+|\/+$/g, '').split(/[?#\s]/)[0];
+}
+
 function buildHeaders(token) {
   return {
     Accept: 'application/vnd.github+json',
@@ -13,6 +26,35 @@ function buildHeaders(token) {
     'Content-Type': 'application/json',
     'X-GitHub-Api-Version': '2022-11-28',
   };
+}
+
+function assertSupportedToken(token) {
+  if (token.startsWith('github_pat_')) {
+    throw new Error(
+      'GitHub Fine-Grained tokens (github_pat_…) do not support Gists. Create a Classic Personal Access Token (ghp_…) with the "gist" scope enabled.'
+    );
+  }
+}
+
+/**
+ * Searches the authenticated user's Gists for an existing TimeKeeper sync Gist.
+ */
+async function findExistingTimeKeeperGist({ token, filename }) {
+  const res = await fetch(`${GITHUB_API}/gists?per_page=100`, {
+    method: 'GET',
+    headers: buildHeaders(token),
+    cache: 'no-store',
+  });
+  if (!res.ok) return null;
+  const gists = await res.json();
+  if (!Array.isArray(gists)) return null;
+
+  const match = gists.find(
+    (g) =>
+      (g.files && Object.prototype.hasOwnProperty.call(g.files, filename)) ||
+      (g.description && g.description.includes('TimeKeeper Offline Timesheet Sync Store'))
+  );
+  return match ? match.id : null;
 }
 
 function serializePayload(dataset) {
@@ -124,15 +166,21 @@ async function patchGist({ token, gistId, filename, dataset }) {
  */
 export async function syncWithGitHubGist({ token, gistId, filename = 'timekeeper-data.json', localData }) {
   const cleanToken = String(token || '').trim();
-  const cleanGistId = String(gistId || '').trim();
+  let cleanGistId = normalizeGistId(gistId);
   const cleanFilename = String(filename || 'timekeeper-data.json').trim() || 'timekeeper-data.json';
 
   if (!cleanToken) {
     throw new Error('GitHub Personal Access Token is required to sync.');
   }
+  assertSupportedToken(cleanToken);
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('You are currently offline. Changes are safely saved locally and will sync when back online.');
+  }
+
+  // If no Gist ID provided, auto-discover an existing TimeKeeper Gist on this GitHub account first
+  if (!cleanGistId) {
+    cleanGistId = (await findExistingTimeKeeperGist({ token: cleanToken, filename: cleanFilename })) || '';
   }
 
   if (!cleanGistId) {
@@ -190,9 +238,10 @@ export async function syncWithGitHubGist({ token, gistId, filename = 'timekeeper
 /**
  * Validates token (and optional Gist ID) without modifying data.
  */
-export async function testGitHubConnection({ token, gistId }) {
+export async function testGitHubConnection({ token, gistId, filename = 'timekeeper-data.json' }) {
   const cleanToken = String(token || '').trim();
   if (!cleanToken) throw new Error('Enter a GitHub Personal Access Token first.');
+  assertSupportedToken(cleanToken);
 
   const userRes = await fetch(`${GITHUB_API}/user`, {
     headers: buildHeaders(cleanToken),
@@ -201,17 +250,29 @@ export async function testGitHubConnection({ token, gistId }) {
   if (!userRes.ok) {
     throw new Error(`Invalid GitHub token (${userRes.status}). Make sure the "gist" scope is enabled.`);
   }
+  const scopesHeader = userRes.headers.get('x-oauth-scopes');
+  if (scopesHeader !== null) {
+    const scopes = scopesHeader.split(',').map((s) => s.trim().toLowerCase());
+    if (!scopes.includes('gist')) {
+      throw new Error('This token is missing the "gist" scope. Generate a Classic token with the "gist" checkbox enabled.');
+    }
+  }
   const user = await userRes.json();
 
-  if (gistId && gistId.trim()) {
-    const gRes = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(gistId.trim())}`, {
+  const cleanGistId = normalizeGistId(gistId);
+  if (cleanGistId) {
+    const gRes = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(cleanGistId)}`, {
       headers: buildHeaders(cleanToken),
       cache: 'no-store',
     });
     if (!gRes.ok) {
-      throw new Error(`Authenticated as @${user.login}, but Gist "${gistId.trim()}" could not be accessed (${gRes.status}).`);
+      throw new Error(
+        `Authenticated as @${user.login}, but Gist "${cleanGistId}" returned ${gRes.status}. Verify the Gist ID (or leave Gist ID blank to auto-detect) and confirm your Classic token has the "gist" scope.`
+      );
     }
-    return { login: user.login, gistFound: true };
+    return { login: user.login, gistFound: true, gistId: cleanGistId };
   }
-  return { login: user.login, gistFound: false };
+
+  const discoveredId = await findExistingTimeKeeperGist({ token: cleanToken, filename });
+  return { login: user.login, gistFound: Boolean(discoveredId), gistId: discoveredId || '' };
 }

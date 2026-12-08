@@ -605,10 +605,15 @@ document.addEventListener('click', async (event) => {
         const res = await testGitHubConnection({
           token: fd.get('token'),
           gistId: fd.get('gistId'),
+          filename: fd.get('gistFilename') || 'timekeeper-data.json',
         });
+        if (res.gistId) {
+          const gidInput = form.querySelector('#sync-gist-id');
+          if (gidInput && !gidInput.value.trim()) gidInput.value = res.gistId;
+        }
         store.toast(
           res.gistFound
-            ? `Connected as @${res.login} — private Gist verified!`
+            ? `Connected as @${res.login} — found private Gist (${res.gistId.slice(0, 8)}…)!`
             : `Authenticated as @${res.login} — ready to create a new private Gist on sync.`,
           'success'
         );
