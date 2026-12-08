@@ -49,6 +49,23 @@ const NAV_ITEMS = [
 let activeModal = null; // { type, ... }
 let lastActivityAt = Date.now();
 let awayPromptShown = false;
+let lastBadgeState = null;
+
+function updateAppBadge(isRunning, { force = false } = {}) {
+  if (typeof navigator === 'undefined' || typeof navigator.setAppBadge !== 'function') return;
+  const next = Boolean(isRunning);
+  if (!force && next === lastBadgeState) return;
+  lastBadgeState = next;
+  try {
+    if (next) {
+      Promise.resolve(navigator.setAppBadge(1)).catch(() => {});
+    } else if (typeof navigator.clearAppBadge === 'function') {
+      Promise.resolve(navigator.clearAppBadge()).catch(() => {});
+    }
+  } catch {
+    // Ignore when badging is unavailable or permission not granted yet
+  }
+}
 
 const els = {
   desktopNav: document.getElementById('desktop-nav'),
@@ -138,6 +155,7 @@ function renderNavigation(state) {
 
 function renderActiveTimerBar(state) {
   const active = findActiveSlice(state.timeSlices);
+  updateAppBadge(Boolean(active));
   if (!active) {
     els.activeTimerBar.hidden = true;
     els.activeTimerBar.innerHTML = '';
@@ -617,6 +635,28 @@ document.addEventListener('click', async (event) => {
             : `Authenticated as @${res.login} — ready to create a new private Gist on sync.`,
           'success'
         );
+        break;
+      }
+      case 'enable-app-badge': {
+        if (typeof navigator.setAppBadge !== 'function') {
+          store.toast('Icon badges require an installed PWA (on iPhone, open TimeKeeper from your Home Screen).', 'error');
+          break;
+        }
+        let perm = typeof Notification !== 'undefined' ? Notification.permission : 'granted';
+        if (typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function' && perm !== 'granted') {
+          perm = await Notification.requestPermission();
+        }
+        if (perm === 'granted') {
+          const isRunning = Boolean(findActiveSlice(store.state.timeSlices));
+          updateAppBadge(isRunning, { force: true });
+          render(store.state);
+          store.toast('Icon badge enabled — shows "1" on the app icon while a timer is running.', 'success');
+        } else if (perm === 'denied') {
+          render(store.state);
+          store.toast('Notifications blocked — enable them for TimeKeeper in iOS Settings to show the icon badge.', 'error');
+        } else {
+          store.toast('Permission was not granted.');
+        }
         break;
       }
       case 'check-for-updates': {

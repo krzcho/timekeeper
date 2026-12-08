@@ -209,15 +209,38 @@ export function renderSettingsView(state) {
         </div>
       </section>
 
-      <!-- iPhone PWA Installation Guide -->
+      <!-- iPhone PWA Installation & Icon Badge -->
       <section class="card">
-        <h2 class="card-title">${icon('phone', 17)} Install Offline on iPhone (Zero Hosting Fees)</h2>
+        <h2 class="card-title">${icon('phone', 17)} iPhone &amp; PWA App Icon Badge</h2>
+        ${(() => {
+          const supportsBadge = typeof navigator !== 'undefined' && typeof navigator.setAppBadge === 'function';
+          const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+          let statusLabel = 'Shows a red "1" badge on the Home Screen icon whenever a timer is running.';
+          let btnHtml = `<button type="button" class="btn btn-primary btn-sm" data-action="enable-app-badge">Enable Icon Badge</button>`;
+          if (!supportsBadge) {
+            statusLabel = 'Open TimeKeeper from your iPhone Home Screen (iOS 16.4+) or installed desktop PWA to enable the icon badge.';
+            btnHtml = '';
+          } else if (perm === 'granted') {
+            statusLabel = 'Enabled — a red "1" badge appears on the app icon whenever a timer is active and clears automatically on stop.';
+            btnHtml = `<span class="badge badge-billable">Enabled</span>`;
+          } else if (perm === 'denied') {
+            statusLabel = 'Blocked in system settings — allow Notifications for TimeKeeper in iOS Settings to show the icon badge.';
+            btnHtml = `<span class="badge">Blocked</span>`;
+          }
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+              <div class="field-hint" style="flex:1;min-width:200px;">${statusLabel}</div>
+              ${btnHtml}
+            </div>
+          `;
+        })()}
         <div class="info-box">
+          <strong>Install offline on iPhone (Zero Hosting Fees):</strong>
           <ol>
             <li>Host this folder for free on <strong>GitHub Pages</strong> (HTTPS is enabled automatically — workflow included in <code>.github/workflows/deploy.yml</code>).</li>
             <li>Open your GitHub Pages URL in <strong>Safari</strong> on iPhone.</li>
             <li>Tap the <strong>Share</strong> icon (square with up-arrow) → <strong>Add to Home Screen</strong> → <strong>Add</strong>.</li>
-            <li>Launch TimeKeeper from your Home Screen. All assets and data live locally in IndexedDB &amp; Service Worker cache, so timers keep ticking accurately even in Airplane Mode or when the screen locks.</li>
+            <li>Launch TimeKeeper from your Home Screen and tap <strong>Enable Icon Badge</strong> above so iOS allows the active-timer badge.</li>
           </ol>
         </div>
       </section>
