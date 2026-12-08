@@ -20,7 +20,7 @@ export function renderTimerView(state) {
   const activeSlice = findActiveSlice(state.timeSlices);
 
   const todayRange = getDateRangePreset('today', { now, weekStartDay: state.settings.weekStartDay });
-  const weekRange = getDateRangePreset('this-week', { now, weekStartDay: state.settings.weekStartDay });
+  const monthRange = getDateRangePreset('this-month', { now, weekStartDay: state.settings.weekStartDay });
 
   const todayReport = buildTimesheetReport({
     clients: state.clients,
@@ -32,12 +32,12 @@ export function renderTimerView(state) {
     now,
   });
 
-  const weekReport = buildTimesheetReport({
+  const monthReport = buildTimesheetReport({
     clients: state.clients,
     workItems: state.workItems,
     timeSlices: state.timeSlices,
-    startMs: weekRange.startMs,
-    endMs: weekRange.endMs,
+    startMs: monthRange.startMs,
+    endMs: monthRange.endMs,
     roundingMinutes: state.settings.roundingMinutes,
     now,
   });
@@ -192,7 +192,7 @@ export function renderTimerView(state) {
     <div class="page-header">
       <div>
         <h1 class="page-title">Work Items & Stopwatch</h1>
-        <p class="page-sub">Exclusive Grindstone-style timing — starting any item automatically stops the previous one.</p>
+        <p class="page-sub">Starting any item automatically stops the previous one.</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn" data-action="open-slice-modal">${icon('clock', 16)} Log Time</button>
@@ -207,9 +207,9 @@ export function renderTimerView(state) {
         <div class="kpi-sub">${todayReport.sliceCount} time slice${todayReport.sliceCount === 1 ? '' : 's'}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">This Week</div>
-        <div class="kpi-value mono">${formatDuration(weekReport.totalRawMs, { includeSeconds: false })}</div>
-        <div class="kpi-sub">${formatCurrency(weekReport.totalAmount, state.settings.currency)} billable</div>
+        <div class="kpi-label">This Month</div>
+        <div class="kpi-value mono">${formatDuration(monthReport.totalRawMs, { includeSeconds: false })}</div>
+        <div class="kpi-sub">${formatCurrency(monthReport.totalAmount, state.settings.currency)} billable</div>
       </div>
     </div>
 
