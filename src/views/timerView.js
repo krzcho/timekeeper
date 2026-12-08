@@ -207,11 +207,6 @@ export function renderTimerView(state) {
         <div class="kpi-sub">${todayReport.sliceCount} time slice${todayReport.sliceCount === 1 ? '' : 's'}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Billable Today</div>
-        <div class="kpi-value">${formatCurrency(todayReport.totalAmount, state.settings.currency)}</div>
-        <div class="kpi-sub">${formatDuration(todayReport.billableMs, { includeSeconds: false })} billable</div>
-      </div>
-      <div class="kpi-card">
         <div class="kpi-label">This Week</div>
         <div class="kpi-value mono">${formatDuration(weekReport.totalRawMs, { includeSeconds: false })}</div>
         <div class="kpi-sub">${formatCurrency(weekReport.totalAmount, state.settings.currency)} billable</div>
