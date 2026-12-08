@@ -10,22 +10,26 @@ const GITHUB_API = 'https://api.github.com';
  * Extracts a clean Gist ID even if the user pasted a full GitHub Gist URL or whitespace.
  */
 export function normalizeGistId(input) {
-  const raw = String(input || '').trim();
+  // Strip whitespace and invisible Unicode control/zero-width chars often inserted on mobile copy/paste
+  const raw = String(input || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
   if (!raw) return '';
   // Match full URL like https://gist.github.com/user/<id> or https://api.github.com/gists/<id>
   const urlMatch = raw.match(/gist\.github\.com\/(?:[^/\s#?]+\/)?([a-f0-9]{16,64})/i)
     || raw.match(/api\.github\.com\/gists\/([a-f0-9]{16,64})/i);
   if (urlMatch) return urlMatch[1];
-  return raw.replace(/^\/+|\/+$/g, '').split(/[?#\s]/)[0];
+  return raw.replace(/^\/+|\/+$/g, '').split(/[?#\s]/)[0].replace(/[^a-zA-Z0-9]/g, '');
 }
 
-function buildHeaders(token) {
-  return {
+function buildHeaders(token, { withBody = false } = {}) {
+  const headers = {
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
     'X-GitHub-Api-Version': '2022-11-28',
   };
+  if (withBody) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return headers;
 }
 
 function assertSupportedToken(token) {
@@ -40,7 +44,7 @@ function assertSupportedToken(token) {
  * Searches the authenticated user's Gists for an existing TimeKeeper sync Gist.
  */
 async function findExistingTimeKeeperGist({ token, filename }) {
-  const res = await fetch(`${GITHUB_API}/gists?per_page=100`, {
+  const res = await fetch(`${GITHUB_API}/gists?per_page=100&_t=${Date.now()}`, {
     method: 'GET',
     headers: buildHeaders(token),
     cache: 'no-store',
@@ -79,7 +83,7 @@ function serializePayload(dataset) {
  * Fetches an existing private Gist and parses the TimeKeeper JSON file.
  */
 async function fetchGistDataset({ token, gistId, filename }) {
-  const res = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(gistId)}`, {
+  const res = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(gistId)}?_t=${Date.now()}`, {
     method: 'GET',
     headers: buildHeaders(token),
     cache: 'no-store',
@@ -87,7 +91,11 @@ async function fetchGistDataset({ token, gistId, filename }) {
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`GitHub Gist fetch failed (${res.status}): ${errText.slice(0, 160) || res.statusText}`);
+    const err = new Error(
+      `GitHub Gist fetch failed (${res.status}) for ID "${gistId}": ${errText.slice(0, 160) || res.statusText}`
+    );
+    err.status = res.status;
+    throw err;
   }
 
   const gist = await res.json();
@@ -117,7 +125,7 @@ async function fetchGistDataset({ token, gistId, filename }) {
 async function createPrivateGist({ token, filename, dataset }) {
   const res = await fetch(`${GITHUB_API}/gists`, {
     method: 'POST',
-    headers: buildHeaders(token),
+    headers: buildHeaders(token, { withBody: true }),
     body: JSON.stringify({
       description: 'TimeKeeper Offline Timesheet Sync Store (Private)',
       public: false,
@@ -142,7 +150,7 @@ async function createPrivateGist({ token, filename, dataset }) {
 async function patchGist({ token, gistId, filename, dataset }) {
   const res = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(gistId)}`, {
     method: 'PATCH',
-    headers: buildHeaders(token),
+    headers: buildHeaders(token, { withBody: true }),
     body: JSON.stringify({
       files: {
         [filename]: {
@@ -154,7 +162,7 @@ async function patchGist({ token, gistId, filename, dataset }) {
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`Failed to update GitHub Gist (${res.status}): ${errText.slice(0, 160) || res.statusText}`);
+    throw new Error(`Failed to update GitHub Gist (${res.status}) for ID "${gistId}": ${errText.slice(0, 160) || res.statusText}`);
   }
   return res.json();
 }
@@ -205,11 +213,33 @@ export async function syncWithGitHubGist({ token, gistId, filename = 'timekeeper
     };
   }
 
-  const { remoteData, actualFilename } = await fetchGistDataset({
-    token: cleanToken,
-    gistId: cleanGistId,
-    filename: cleanFilename,
-  });
+  let fetched;
+  try {
+    fetched = await fetchGistDataset({
+      token: cleanToken,
+      gistId: cleanGistId,
+      filename: cleanFilename,
+    });
+  } catch (err) {
+    // If the saved/entered Gist ID returned 404, try auto-discovering the real TimeKeeper Gist on this account
+    if (err.status === 404) {
+      const recoveredId = await findExistingTimeKeeperGist({ token: cleanToken, filename: cleanFilename });
+      if (recoveredId && recoveredId !== cleanGistId) {
+        cleanGistId = recoveredId;
+        fetched = await fetchGistDataset({
+          token: cleanToken,
+          gistId: cleanGistId,
+          filename: cleanFilename,
+        });
+      } else {
+        throw err;
+      }
+    } else {
+      throw err;
+    }
+  }
+
+  const { remoteData, actualFilename } = fetched;
 
   const targetFilename = actualFilename || cleanFilename;
   const mergedData = remoteData ? mergeDatasets(localData, remoteData) : localData;
@@ -243,7 +273,7 @@ export async function testGitHubConnection({ token, gistId, filename = 'timekeep
   if (!cleanToken) throw new Error('Enter a GitHub Personal Access Token first.');
   assertSupportedToken(cleanToken);
 
-  const userRes = await fetch(`${GITHUB_API}/user`, {
+  const userRes = await fetch(`${GITHUB_API}/user?_t=${Date.now()}`, {
     headers: buildHeaders(cleanToken),
     cache: 'no-store',
   });
@@ -261,7 +291,7 @@ export async function testGitHubConnection({ token, gistId, filename = 'timekeep
 
   const cleanGistId = normalizeGistId(gistId);
   if (cleanGistId) {
-    const gRes = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(cleanGistId)}`, {
+    const gRes = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(cleanGistId)}?_t=${Date.now()}`, {
       headers: buildHeaders(cleanToken),
       cache: 'no-store',
     });

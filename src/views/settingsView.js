@@ -21,9 +21,6 @@ export function renderSettingsView(state) {
         <h1 class="page-title">Settings &amp; Sync</h1>
         <p class="page-sub">Zero-fee GitHub Gist multi-device sync, billing preferences, and Grindstone migration.</p>
       </div>
-      <div class="header-actions">
-        <span class="badge mono" title="Installed TimeKeeper app version">v${escapeHtml(APP_VERSION)}</span>
-      </div>
     </div>
 
     <div class="settings-stack">
